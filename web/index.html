@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dream 雨课堂助手</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%232f6bff'/%3E%3Ctext x='50' y='70' font-size='54' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'%3E雨%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #f4f6fa; --card: #ffffff; --ink: #1c2333; --sub: #6b7488;
+    --line: #e6eaf2; --primary: #2f6bff; --primary-weak: #e8efff;
+    --ok: #16a34a; --ok-weak: #e6f7ec; --warn: #d97706; --warn-weak: #fdf3e3;
+    --bad: #dc2626; --bad-weak: #fdeaea; --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font: 14px/1.65 -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+  }
+  header {
+    position: sticky; top: 0; z-index: 20; background: #fff;
+    border-bottom: 1px solid var(--line);
+  }
+  .wrap { max-width: 1020px; margin: 0 auto; padding: 0 18px; }
+  .head-row { display: flex; align-items: center; gap: 14px; padding: 12px 0; flex-wrap: wrap; }
+  .logo { display: flex; align-items: baseline; gap: 10px; }
+  .logo b { font-size: 17px; }
+  .logo span { color: var(--sub); font-size: 12px; }
+  .pills { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill {
+    padding: 4px 12px; border-radius: 999px; font-size: 12px;
+    background: var(--line); color: var(--sub); display: inline-flex; gap: 6px; align-items: center;
+  }
+  .pill.ok { background: var(--ok-weak); color: var(--ok); }
+  .pill.warn { background: var(--warn-weak); color: var(--warn); }
+  .pill.bad { background: var(--bad-weak); color: var(--bad); }
+  .pill.blue { background: var(--primary-weak); color: var(--primary); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; display: inline-block; }
+  nav { display: flex; gap: 4px; padding-bottom: 0; overflow-x: auto; }
+  nav button {
+    border: 0; background: transparent; padding: 9px 15px; cursor: pointer;
+    font-size: 14px; color: var(--sub); border-bottom: 2px solid transparent; border-radius: 8px 8px 0 0;
+    white-space: nowrap;
+  }
+  nav button:hover { color: var(--ink); background: #f3f5fa; }
+  nav button.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
+  main { padding: 20px 0 80px; }
+  section { display: none; }
+  section.active { display: block; animation: fade .18s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px);} to { opacity: 1; transform: none;} }
+  .cards { display: grid; gap: 16px; }
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 18px 20px; box-shadow: 0 1px 3px rgba(24,39,75,.04);
+  }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } }
+  h3 { margin: 0 0 4px; font-size: 15px; }
+  h3 .sub { font-weight: 400; color: var(--sub); font-size: 12px; margin-left: 8px; }
+  .muted { color: var(--sub); font-size: 12.5px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    background: var(--primary); color: #fff; border: 0; border-radius: 9px;
+    padding: 8px 16px; font-size: 13.5px; cursor: pointer; transition: filter .12s;
+  }
+  .btn:hover { filter: brightness(1.08); }
+  .btn:disabled { background: #b9c2d4; cursor: not-allowed; }
+  .btn.ghost { background: #fff; color: var(--primary); border: 1px solid var(--primary); }
+  .btn.ghost:hover { background: var(--primary-weak); }
+  .btn.ghost:disabled { color: #b9c2d4; border-color: #ccd3e0; background: #fff; }
+  .btn.small { padding: 5px 11px; font-size: 12.5px; border-radius: 7px; }
+  .btn.danger { background: var(--bad); }
+  .btn.green { background: var(--ok); }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  input[type=text], input[type=tel], input[type=number], input[type=password], input[type=url], select, textarea {
+    width: 100%; border: 1px solid var(--line); border-radius: 9px;
+    padding: 9px 12px; font-size: 13.5px; background: #fff; color: var(--ink);
+    font-family: inherit;
+  }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary-weak); border-color: var(--primary); }
+  textarea { resize: vertical; min-height: 70px; }
+  label.field { display: block; margin-bottom: 12px; }
+  label.field > span { display: block; font-size: 12.5px; color: var(--sub); margin-bottom: 5px; }
+  .inline-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+  .check { display: flex; align-items: center; gap: 8px; margin: 8px 0; cursor: pointer; user-select: none; }
+  .check input { width: 16px; height: 16px; accent-color: var(--primary); }
+  .banner {
+    border-radius: 12px; padding: 12px 14px; font-size: 13px; margin-bottom: 14px;
+    background: var(--primary-weak); color: #24437e; border: 1px solid #d5e2ff;
+  }
+  .banner.warn { background: var(--warn-weak); color: #8a5306; border-color: #f3ddb8; }
+  .banner.bad { background: var(--bad-weak); color: #8f2020; border-color: #f3c7c7; }
+  .qr-box { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 10px 0; }
+  .qr-frame {
+    width: 220px; height: 220px; border: 1px solid var(--line); border-radius: 12px;
+    display: flex; align-items: center; justify-content: center; background: #fff; overflow: hidden;
+  }
+  .qr-frame svg { width: 100%; height: 100%; }
+  .qr-frame .placeholder { color: var(--sub); font-size: 12.5px; text-align: center; padding: 20px; }
+  .profile { display: flex; gap: 14px; align-items: center; }
+  .avatar {
+    width: 54px; height: 54px; border-radius: 50%; background: var(--primary-weak);
+    color: var(--primary); display: flex; align-items: center; justify-content: center;
+    font-size: 21px; font-weight: 700; overflow: hidden; flex: none;
+  }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .lesson-card, .problem-card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-top: 12px; background: #fff; }
+  .lesson-card.current { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); background: #fbfcff; }
+  .badges { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 0; }
+  .badge {
+    font-size: 11.5px; padding: 2px 9px; border-radius: 999px;
+    background: var(--line); color: var(--sub);
+  }
+  .badge.blue { background: var(--primary-weak); color: var(--primary); }
+  .badge.green { background: var(--ok-weak); color: var(--ok); }
+  .badge.warn { background: var(--warn-weak); color: var(--warn); }
+  .badge.bad { background: var(--bad-weak); color: var(--bad); }
+  .empty { text-align: center; color: var(--sub); padding: 34px 10px; }
+  .empty .big { font-size: 34px; margin-bottom: 8px; }
+  .opt { display: flex; gap: 10px; align-items: flex-start; padding: 7px 10px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; margin-top: 6px; }
+  .opt:hover { background: #f5f7fc; }
+  .opt.sel { background: var(--primary-weak); border-color: var(--primary); }
+  .opt .key { font-weight: 700; color: var(--primary); flex: none; }
+  .ai-box { margin-top: 10px; border-radius: 10px; padding: 10px 12px; font-size: 13px; background: #f7f9ff; border: 1px dashed #ccd8f5; }
+  .ai-box.err { background: var(--bad-weak); border-color: #eec7c7; color: #8f2020; }
+  .conf { height: 6px; border-radius: 4px; background: var(--line); overflow: hidden; margin: 7px 0; }
+  .conf i { display: block; height: 100%; background: linear-gradient(90deg, #2f6bff, #16a34a); }
+  .stem-img { max-width: 100%; border-radius: 8px; border: 1px solid var(--line); margin-top: 8px; }
+  .log-line { display: flex; gap: 10px; padding: 6px 2px; border-bottom: 1px dashed var(--line); font-size: 13px; }
+  .log-line time { color: var(--sub); flex: none; font-family: Consolas, monospace; font-size: 12px; }
+  .hint-box { font-size: 12.5px; color: var(--sub); background: #f7f8fb; border-radius: 10px; padding: 10px 12px; margin-top: 12px; line-height: 1.7; }
+  .switch { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; }
+  .switch input { display: none; }
+  .switch .track {
+    width: 42px; height: 24px; border-radius: 999px; background: #cbd3e1; position: relative; transition: background .15s;
+  }
+  .switch .track::after {
+    content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px;
+    border-radius: 50%; background: #fff; transition: left .15s; box-shadow: 0 1px 2px rgba(0,0,0,.2);
+  }
+  .switch input:checked + .track { background: var(--ok); }
+  .switch input:checked + .track::after { left: 21px; }
+  #toasts { position: fixed; top: 14px; right: 14px; z-index: 50; display: flex; flex-direction: column; gap: 8px; }
+  .toast {
+    background: #232a3d; color: #fff; padding: 10px 16px; border-radius: 10px;
+    font-size: 13px; box-shadow: 0 6px 20px rgba(0,0,0,.18); max-width: 340px;
+    animation: fade .2s ease;
+  }
+  .toast.err { background: #a02323; }
+  .toast.ok { background: #177245; }
+  table.kv { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.kv td { padding: 7px 8px; border-bottom: 1px dashed var(--line); vertical-align: top; }
+  table.kv td:first-child { color: var(--sub); white-space: nowrap; width: 120px; }
+  .sep { border-top: 1px solid var(--line); margin: 16px 0; }
+  .spin { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.45); border-top-color: #fff; border-radius: 50%; animation: rot .7s linear infinite; vertical-align: -2px; }
+  .spin.dark { border-color: rgba(47,107,255,.3); border-top-color: var(--primary); }
+  @keyframes rot { to { transform: rotate(360deg); } }
+  kbd { background: #eef1f7; border-radius: 5px; padding: 1px 6px; font-size: 12px; font-family: Consolas, monospace; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="head-row">
+      <div class="logo"><b>Dream</b><span id="regionLabel">雨课堂（通用）</span></div>
+      <div class="pills">
+        <span class="pill" id="pillSession"><span class="dot"></span>加载中…</span>
+        <span class="pill" id="pillWatch"><span class="dot"></span>监控</span>
+      </div>
+    </div>
+    <nav id="tabs">
+      <button data-view="login">登录</button>
+      <button data-view="klass">课堂</button>
+      <button data-view="answer">随堂题</button>
+      <button data-view="exam">考试</button>
+      <button data-view="log">日志</button>
+      <button data-view="settings">设置</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="view-login"></section>
+  <section id="view-klass"></section>
+  <section id="view-answer"></section>
+  <section id="view-exam"></section>
+  <section id="view-log"></section>
+  <section id="view-settings"></section>
+</main>
+
+<div id="toasts"></div>
+
+<script>
+"use strict";
+
+const $ = (sel, root) => (root || document).querySelector(sel);
+const esc = (s) => String(s == null ? "" : s)
+  .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+  .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+const fmtTime = (ts) => new Date(ts * 1000).toLocaleTimeString("zh-CN", { hour12: false });
+const fmtAgo = (ts) => {
+  if (!ts) return "—";
+  const s = Math.max(0, Math.floor(Date.now() / 1000 - ts));
+  if (s < 60) return s + " 秒前";
+  if (s < 3600) return Math.floor(s / 60) + " 分钟前";
+  return Math.floor(s / 3600) + " 小时前";
+};
+
+function toast(msg, type) {
+  const el = document.createElement("div");
+  el.className = "toast " + (type || "");
+  el.textContent = msg;
+  $("#toasts").appendChild(el);
+  setTimeout(() => el.remove(), 4200);
+}
+
+async function api(path, opts) {
+  opts = opts || {};
+  const init = { method: opts.method || "GET", headers: { "Content-Type": "application/json" } };
+  if (opts.body !== undefined) init.body = JSON.stringify(opts.body);
+  let resp, data;
+  try { resp = await fetch(path, init); }
+  catch (e) { toast("无法连接本地服务，请确认程序还在运行", "err"); throw e; }
+  try { data = await resp.json(); } catch (e) { data = {}; }
+  if (!resp.ok) {
+    const msg = data && data.message ? data.message : ("请求失败 HTTP " + resp.status);
+    if (!opts.silent) toast(msg, "err");
+    const err = new Error(msg); err.payload = data; throw err;
+  }
+  return data;
+}
+
+const PROBLEM_KIND = {
+  1: ["单选题", "blue"], 2: ["多选题", "blue"], 3: ["投票题", "warn"],
+  4: ["填空题", "warn"], 5: ["主观题", "green"],
+};
+
+let S = null;
+let LOG = [];
+let lastSeq = 0;
+let activeView = "login";
+let qrTicket = null, qrStart = 0, qrPolling = false, qrTimer = null;
+
+$("#tabs").addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-view]");
+  if (btn) switchView(btn.dataset.view);
+});
+function switchView(name) {
+  activeView = name;
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b.dataset.view === name));
+  document.querySelectorAll("main section").forEach(s => s.classList.remove("active"));
+  $("#view-" + name).classList.add("active");
+  if (name === "settings") renderSettings();
+  if (name === "log") renderLog();
+  if (name === "exam") { renderExam(); if (!EX.pending) examRefresh(); }
+  render(activeView);
+}
+
+async function refreshStatus() {
+  try { S = await api("/api/status", { silent: true }); }
+  catch (e) { S = null; }
+  if (S) { updateHeader(); render(activeView); }
+}
+async function pollEvents() {
+  try {
+    const data = await api("/api/events?since=" + lastSeq + "&limit=100", { silent: true });
+    if (data.events && data.events.length) {
+      LOG = data.events.concat(LOG).slice(0, 400);
+      lastSeq = data.latest_seq || LOG[0].seq;
+      if (activeView === "log") renderLog();
+    }
+  } catch (e) {}
+}
+setInterval(refreshStatus, 3000);
+setInterval(pollEvents, 3000);
+
+function updateHeader() {
+  if (!S) return;
+  $("#regionLabel").textContent = S.region_label || "";
+  const ses = S.session, pill = $("#pillSession");
+  if (ses.state === "ok") {
+    pill.className = "pill ok";
+    pill.innerHTML = '<span class="dot"></span>' + esc(ses.name || "已登录");
+  } else if (ses.state === "expired") {
+    pill.className = "pill bad";
+    pill.innerHTML = '<span class="dot"></span>会话已失效，请重新登录';
+  } else {
+    pill.className = "pill";
+    pill.innerHTML = '<span class="dot"></span>未登录';
+  }
+  const w = S.watch, wp = $("#pillWatch");
+  if (!w.enabled) {
+    wp.className = "pill";
+    wp.innerHTML = '<span class="dot"></span>自动监控：关闭';
+  } else {
+    wp.className = "pill blue";
+    wp.innerHTML = '<span class="dot"></span>自动监控中 · ' + w.interval + 's';
+  }
+}
+
+function renderLogin() {
+  const v = $("#view-login");
+  const ses = S && S.session;
+  if (S && ses.state === "ok") {
+    v.innerHTML = `
+      <div class="cards">
+        <div class="card">
+          <h3>当前账号</h3>
+          <div class="profile" style="margin-top:12px">
+            <div class="avatar">${ses.avatar
+              ? `<img src="${esc(ses.avatar)}" onerror="this.remove()">`
+              : esc((ses.name || "?").slice(0, 1))}</div>
+            <div>
+              <div style="font-size:16px;font-weight:600">${esc(ses.name || "已登录用户")}</div>
+              <div class="muted">${esc(ses.school || "")}${ses.school ? " · " : ""}ID ${esc(ses.user_id || "—")}</div>
+            </div>
+          </div>
+          <div class="sep"></div>
+          <div class="row">
+            <button class="btn danger" onclick="doLogout()">退出登录（删除本地会话）</button>
+            <button class="btn ghost" onclick="switchView('klass')">去课堂页 →</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>使用须知</h3>
+          <div class="hint-box">
+            · 同一账号只允许一个活跃会话：这里登录会把手机 App / 网页挤下线，反之亦然。<br>
+            · 登录凭据只保存在本机 <kbd>config/session.json</kbd>，不经过任何第三方服务器；「退出登录」即删除。<br>
+            · 现场动态码课堂（老师输码/扫码那种）上游强制要求本人现场验证，无法免签，助手会如实提示。<br>
+            · 本工具仅供本人账号的协议学习与个人使用，请遵守学校纪律。
+          </div>
+        </div>
+      </div>`;
+    return;
+  }
+
+  const expired = S && ses.state === "expired";
+  v.innerHTML = `
+    ${expired ? '<div class="banner bad">登录会话已失效（可能被官方 App 顶掉或服务端过期），请重新登录。</div>' : ""}
+    <div class="grid2">
+      <div class="card">
+        <h3>扫码登录<span class="sub">推荐 · 用雨课堂 App 扫码</span></h3>
+        <div class="muted">二维码约 280 秒有效，会自动续期；扫完在手机上点确认。</div>
+        <div class="qr-box">
+          <div class="qr-frame" id="qrFrame">
+            <div class="placeholder">点击下方按钮<br>生成登录二维码</div>
+          </div>
+          <div class="row">
+            <button class="btn" id="qrBtn" onclick="startQr()">生成二维码</button>
+            <span class="muted" id="qrHint"></span>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>短信验证码登录</h3>
+        <div class="muted">部分环境需要先通过滑块验证才能发码；发不出时请改用扫码登录。</div>
+        <div style="margin-top:12px">
+          <label class="field"><span>手机号</span>
+            <input type="tel" id="smsPhone" maxlength="20" placeholder="登录雨课堂的手机号"></label>
+          <label class="field"><span>验证码</span>
+            <input type="text" id="smsCode" maxlength="8" placeholder="收到的短信验证码"></label>
+          <div class="row">
+            <button class="btn ghost" onclick="sendSms(this)">发送验证码</button>
+            <button class="btn" onclick="smsLogin(this)">登录</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h3>安全与隐私</h3>
+      <div class="hint-box">
+        本程序完全运行在你自己的电脑上（127.0.0.1），登录凭据只存本机，不写访问日志、不上报任何服务器。
+        退出登录会立即删除本地会话文件。
+      </div>
+    </div>`;
+  if (qrTicket && qrStart) renderQr();
+}
+
+async function startQr() {
+  const btn = $("#qrBtn");
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span> 获取中…';
+  try {
+    const data = await api("/api/auth/qr", { method: "POST", body: {} });
+    qrTicket = data.ticket;
+    qrStart = Date.now();
+    qrSvgCache = data.qr_svg || "";
+    renderQr();
+    pollQr();
+  } catch (e) { qrTicket = null; }
+  btn.disabled = false; btn.textContent = "重新生成";
+}
+
+function renderQr() {
+  const frame = $("#qrFrame");
+  if (!frame) return;
+  frame.innerHTML = qrSvgCache || '<div class="placeholder">二维码生成失败<br>请重新生成</div>';
+}
+let qrSvgCache = "";
+
+async function pollQr() {
+  if (qrPolling) return;
+  qrPolling = true;
+  try {
+    while (qrTicket) {
+      const elapsed = (Date.now() - qrStart) / 1000;
+      const hint = $("#qrHint");
+      if (hint) hint.textContent = "剩余 " + Math.max(0, Math.ceil(280 - elapsed)) + " 秒";
+      if (elapsed > 275) { qrTicket = null; stopQr("二维码已过期，请重新生成"); break; }
+      let data;
+      try { data = await api("/api/auth/qr/poll", { method: "POST", body: { ticket: qrTicket }, silent: true }); }
+      catch (e) { stopQr("等待扫码时出错，请重试"); break; }
+      if (data.status === "success") {
+        qrTicket = null;
+        qrSvgCache = "";
+        toast("登录成功：" + (data.user.name || ""), "ok");
+        await refreshStatus();
+        switchView("klass");
+        break;
+      }
+      await new Promise(r => setTimeout(r, 2500));
+    }
+  } finally { qrPolling = false; }
+}
+
+function stopQr(msg) {
+  qrTicket = null; qrSvgCache = "";
+  const frame = $("#qrFrame");
+  if (frame) frame.innerHTML = '<div class="placeholder">' + esc(msg) + '</div>';
+  const btn = $("#qrBtn");
+  if (btn) { btn.disabled = false; btn.textContent = "重新生成"; }
+}
+
+async function sendSms(btn) {
+  const phone = ($("#smsPhone") ? $("#smsPhone").value : "").trim();
+  if (!phone) { toast("请先填写手机号", "err"); return; }
+  btn.disabled = true; btn.innerHTML = '<span class="spin dark"></span> 发送中…';
+  try {
+    const data = await api("/api/auth/sms/send", { method: "POST", body: { phone } });
+    toast(data.message || "验证码已发送", "ok");
+  } catch (e) {}
+  btn.disabled = false; btn.textContent = "重新发送";
+}
+
+async function smsLogin(btn) {
+  const phone = ($("#smsPhone") ? $("#smsPhone").value : "").trim();
+  const code = ($("#smsCode") ? $("#smsCode").value : "").trim();
+  if (!phone || !code) { toast("请填写手机号和验证码", "err"); return; }
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span> 登录中…';
+  try {
+    await api("/api/auth/sms/login", { method: "POST", body: { phone, code } });
+    toast("登录成功", "ok");
+    await refreshStatus();
+    switchView("klass");
+  } catch (e) {}
+  btn.disabled = false; btn.textContent = "登录";
+}
+
+async function doLogout() {
+  if (!confirm("确定退出登录？本机会话文件将被删除。")) return;
+  await api("/api/auth/logout", { method: "POST", body: {} });
+  toast("已退出登录", "ok");
+  await refreshStatus();
+  switchView("login");
+}
+
+function renderKlass() {
+  const v = $("#view-klass");
+  if (!S) return;
+  const w = S.watch, lesson = S.lesson;
+  const live = lesson.live || [];
+  const cur = lesson.current;
+
+  const switches = [
+    ["auto_checkin", "自动签到", "发现进行中课堂立即签到进班"],
+    ["auto_answer", "AI 自动答题", "发现随堂题自动调 AI 解答（需配好 AI）"],
+    ["auto_submit", "AI 自动提交", "置信度达标才提交，否则挂起等你确认"],
+  ].map(([key, name, desc]) => `
+    <div class="check" title="${esc(desc)}">
+      <input type="checkbox" id="sw_${key}" ${w[key] ? "checked" : ""} onchange="toggleWatch('${key}', this.checked)">
+      <span>${name}<span class="muted"> — ${esc(desc)}</span></span>
+    </div>`).join("");
+
+  v.innerHTML = `
+    <div class="cards">
+      <div class="card">
+        <h3>自动监控
+          <span class="sub">轮询间隔 ${w.interval}s · 上次轮询 ${fmtAgo(w.last_poll)}</span>
+        </h3>
+        ${w.last_error ? `<div class="banner warn">最近一次轮询出错：${esc(w.last_error)}（网络恢复后自动继续）</div>` : ""}
+        <div class="row" style="margin-top:10px">
+          <label class="switch">
+            <input type="checkbox" id="sw_enabled" ${w.enabled ? "checked" : ""} onchange="toggleWatch('enabled', this.checked)">
+            <span class="track"></span>
+          </label>
+          <div>
+            <div style="font-weight:600">${w.enabled ? "监控运行中" : "监控已暂停"}</div>
+            <div class="muted">${w.enabled ? "每 " + w.interval + " 秒检查一次是否有课堂正在上课" : "打开开关后自动检测上课并签到"}</div>
+          </div>
+          <span style="flex:1"></span>
+          <button class="btn ghost" onclick="checkNow(this)">立即检查一次</button>
+          <button class="btn ghost" onclick="switchView('settings')">详细设置 →</button>
+        </div>
+        <div class="sep"></div>
+        ${switches}
+      </div>
+
+      ${cur ? `
+      <div class="card">
+        <h3>当前课堂</h3>
+        <div class="lesson-card current">
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+            <span class="badge blue">当前课堂</span>
+            <b>${esc(cur.name)}</b>
+            <span class="muted">进入于 ${fmtAgo(cur.entered_at)}</span>
+            <span style="flex:1"></span>
+            <button class="btn small" onclick="switchView('answer')">去答题 →</button>
+          </div>
+          <div class="muted" style="margin-top:6px">
+            课堂 ID ${esc(cur.lesson_id)} · 题目 ${S.lesson.stats.total} 道 ·
+            平台已答 ${S.lesson.stats.answered} · 本工具已提交 ${S.lesson.stats.submitted_by_tool} ·
+            待确认 AI 建议 ${S.lesson.stats.pending_ai}
+          </div>
+        </div>
+      </div>` : ""}
+
+      <div class="card">
+        <h3>正在上课的课堂<span class="sub">来自雨课堂 on-lesson 列表</span></h3>
+        <div class="row" style="margin:8px 0 4px">
+          <button class="btn ghost small" onclick="refreshLive(this)">刷新列表</button>
+          <button class="btn small" onclick="checkinAll(this)">签到全部课堂</button>
+          <span class="muted" id="liveCount">${live.length ? live.length + " 个进行中课堂" : "当前无进行中课堂"}</span>
+        </div>
+        ${live.length ? live.map((l) => `
+          <div class="lesson-card ${l.is_current ? "current" : ""}">
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+              <b>${esc(l.name)}</b>
+              <span class="muted">${esc(l.classroom_name || "")} · ID ${esc(l.lesson_id)}</span>
+              <span style="flex:1"></span>
+              ${l.is_current ? '<span class="badge blue">当前课堂</span>'
+                : l.checked_in ? '<span class="badge green">平台已签到</span>' : '<span class="badge">未签到</span>'}
+              ${l.denied ? '<span class="badge bad">动态码受限</span>' : ""}
+              ${l.is_current ? "" : `<button class="btn small" onclick="checkinOne('${esc(l.lesson_id)}', this)">手动签到</button>`}
+            </div>
+          </div>`).join("")
+        : `<div class="empty"><div class="big">🛌</div>现在没有正在上的课。<br>开自动监控后，老师一开始上课就会自动检测到。</div>`}
+      </div>
+    </div>`;
+}
+
+async function toggleWatch(key, value) {
+  try {
+    await api("/api/config", { method: "POST", body: { watch: { [key]: value } }, silent: true });
+    toast("设置已保存", "ok");
+    await refreshStatus(); await pollEvents();
+  } catch (e) { await refreshStatus(); }
+}
+
+async function checkNow(btn) {
+  btn.disabled = true; btn.innerHTML = '<span class="spin dark"></span> 检查中…';
+  try {
+    await api("/api/watch/check", { method: "POST", body: {} });
+    toast("已执行一轮检查", "ok");
+  } catch (e) {}
+  await refreshStatus(); await pollEvents();
+  btn.disabled = false; btn.textContent = "立即检查一次";
+}
+
+async function refreshLive(btn) {
+  btn.disabled = true; btn.innerHTML = '<span class="spin dark"></span> 刷新中…';
+  try { await api("/api/lessons/live", { method: "POST", body: {} }); } catch (e) {}
+  await refreshStatus();
+  btn.disabled = false; btn.textContent = "刷新列表";
+}
+
+async function checkinAll(btn) {
+  btn.disabled = true; btn.innerHTML = '<span class="spin dark"></span> 签到中…';
+  try {
+    const data = await api("/api/checkin", { method: "POST", body: {} });
+    const ok = (data.results || []).filter(r => r.ok).length;
+    toast(`签到完成：成功 ${ok}/${data.results.length}`, ok ? "ok" : "err");
+  } catch (e) {}
+  await refreshStatus(); await pollEvents();
+  btn.disabled = false; btn.textContent = "签到全部课堂";
+}
+
+async function checkinOne(lessonId, btn) {
+  btn.disabled = true; btn.innerHTML = '<span class="spin dark"></span> 签到中…';
+  try {
+    const data = await api("/api/checkin", { method: "POST", body: { lesson_id: lessonId } });
+    const r = (data.results || [])[0] || {};
+    toast(r.ok ? (r.message || "签到成功") : (r.message || "签到失败"), r.ok ? "ok" : "err");
+  } catch (e) {}
+  await refreshStatus(); await pollEvents();
+}
+
+let selections = {};
+let fillDrafts = {};
+
+function renderAnswer() {
+  const v = $("#view-answer");
+  if (!S) return;
+  const cur = S.lesson.current;
+  const problems = S.lesson.problems || [];
+  if (!cur) {
+    v.innerHTML = `
+      <div class="card">
+        <div class="empty">
+          <div class="big">📚</div>
+          还没有进入任何课堂。<br>
+          先到 <a href="javascript:void(0)" onclick="switchView('klass')">「课堂」页</a> 签到进入一节课（或开启自动监控），
+          老师发题后这里就能看到并作答。
+        </div>
+      </div>`;
+    return;
+  }
+  const stats = S.lesson.stats;
+  const pending = stats.pending_ai;
+  v.innerHTML = `
+    <div class="card">
+      <div class="row">
+        <h3 style="margin:0">${esc(cur.name)}<span class="sub">随堂作答</span></h3>
+        <span class="badge blue">共 ${stats.total} 题</span>
+        <span class="badge green">已答 ${stats.answered}</span>
+        ${stats.pending_ai ? `<span class="badge warn">待确认 AI 建议 ${pending}</span>` : ""}
+        <span style="flex:1"></span>
+        <button class="btn ghost small" onclick="refreshProblems(this)">刷新题目</button>
+        <button class="btn small" onclick="aiAnswerAll(this)">AI 解答全部新题</button>
+        ${pending ? '<button class="btn green small" onclick="submitAllAi(this)">一键提交全部 AI 建议</button>' : ""}
+      </div>
+      ${!S.ai.enabled ? `<div class="banner warn" style="margin-top:12px">AI 答题未启用：到「设置」页填写并开启后，才能用 AI 解答与自动答题。</div>` : ""}
+    </div>
+    <div class="cards" id="problemList" style="margin-top:16px">
+      ${problems.length ? problems.map(renderProblem).join("")
+        : `<div class="card"><div class="empty"><div class="big">📝</div>这个课堂还没有题目。<br>老师发题后点「刷新题目」即可看到。</div></div>`}
+    </div>`;
+}
+
+function problemStatus(p) {
+  if (p.answered_on_platform) return ["平台已作答", "green"];
+  if (p.submitted_by_tool) return ["本工具已提交", "green"];
+  if (p.is_closed) return ["已收卷", "bad"];
+  if (p.ai && p.ai.ok) return ["AI 建议待确认", "warn"];
+  return ["未作答", ""];
+}
+
+function renderProblem(p, idx) {
+  const [kindLabel, kindColor] = PROBLEM_KIND[p.problem_type] || ["题目", ""];
+  const [stLabel, stColor] = problemStatus(p);
+  const selectable = p.problem_type === 1 || p.problem_type === 2 || p.problem_type === 3;
+  const pid = p.problem_id;
+  const sel = selections[pid] || new Set();
+  const ai = p.ai;
+
+  const options = (p.options || []).map(o => `
+    <div class="opt ${sel.has(o.key) ? "sel" : ""}" ${selectable ? `onclick="toggleOption('${esc(pid)}','${esc(o.key)}')"` : ""}>
+      <span class="key">${esc(o.key)}.</span><span>${esc(o.text)}</span>
+    </div>`).join("");
+
+  let manualArea = "";
+  if (p.problem_type === 4) {
+    const draft = (fillDrafts[pid] != null ? fillDrafts[pid]
+      : (ai && ai.ok && (ai.texts || []).length ? (ai.texts || []).join("\n") : "")).toString();
+    manualArea = `
+      <label class="field" style="margin-top:10px"><span>填空作答（每空一行，按顺序）</span>
+        <textarea id="fill_${esc(pid)}" rows="3">${esc(draft)}</textarea></label>
+      <button class="btn small" onclick="submitFill('${esc(pid)}')">提交填空</button>`;
+  } else if (p.problem_type === 5) {
+    const draft = (fillDrafts[pid] != null ? fillDrafts[pid]
+      : (ai && ai.ok && (ai.texts || []).length ? (ai.texts || []).join("\n") : "")).toString();
+    manualArea = `
+      <label class="field" style="margin-top:10px"><span>主观作答正文</span>
+        <textarea id="subj_${esc(pid)}" rows="4">${esc(draft)}</textarea></label>
+      <button class="btn small" onclick="submitSubjective('${esc(pid)}')">提交作答</button>`;
+  } else if (selectable) {
+    manualArea = `<div style="margin-top:8px">
+      ${sel.size ? `<button class="btn small" onclick="submitChoice('${esc(pid)}')">提交所选（${sel.size} 项）</button>`
+                 : `<span class="muted">点选选项后可手动提交</span>`}
+    </div>`;
+  }
+
+  const aiBlock = ai
+    ? (ai.ok ? `
+      <div class="ai-box">
+        <b>AI 建议：</b><span style="color:var(--primary);font-weight:600">${
+          (ai.labels || []).length ? esc((ai.labels || []).join("、"))
+          : esc((ai.texts || []).join(" ｜ ").slice(0, 120))}</span>
+        ${ai.reason ? `<div class="muted">理由：${esc(ai.reason)}</div>` : ""}
+        ${ai.note ? `<div class="muted">说明：${esc(ai.note)}</div>` : ""}
+        <div class="conf"><i style="width:${Math.round((ai.confidence || 0) * 100)}%"></i></div>
+        <div class="muted">置信度 ${(Math.round((ai.confidence || 0) * 100))}% · 模型 ${esc(ai.model || "")}</div>
+        <div class="row" style="margin-top:8px">
+          ${p.submitted_by_tool || p.answered_on_platform ? "" :
+            `<button class="btn small green" onclick="submitAi('${esc(pid)}', this)">提交 AI 答案</button>`}
+        </div>
+      </div>` : `
+      <div class="ai-box err">AI 解答失败：${esc(ai.error || "未知错误")}</div>`)
+    : `<div class="row" style="margin-top:8px">
+        <button class="btn ghost small" onclick="aiAnswerOne('${esc(pid)}', this)">AI 解答此题</button>
+       </div>`;
+
+  return `
+    <div class="problem-card">
+      <div class="row" style="align-items:flex-start">
+        <div style="flex:1">
+          <span class="badge ${kindColor}">${kindLabel}</span>
+          <span class="badge ${stColor}" style="margin-left:4px">${stLabel}</span>
+          ${p.limit ? `<span class="badge">限时 ${Math.round(p.limit)}s</span>` : ""}
+          ${p.dt ? "" : '<span class="badge">老师尚未发题</span>'}
+        </div>
+      </div>
+      ${p.body ? `<div style="margin-top:8px;white-space:pre-wrap">${esc(p.body)}</div>` : ""}
+      ${p.has_image ? `<img class="stem-img" src="/api/quiz/problem-image?problem_id=${encodeURIComponent(pid)}&width=760"
+           onerror="this.style.display='none'" alt="题干图片">` : ""}
+      ${options ? `<div style="margin-top:8px">${options}</div>` : ""}
+      ${manualArea}
+      ${aiBlock}
+    </div>`;
+}
+
+function toggleOption(pid, key) {
+  const p = (S.lesson.problems || []).find(x => x.problem_id === pid);
+  if (!p) return;
+  if (p.problem_type === 1 || p.problem_type === 3) selections[pid] = new Set([key]);
+  else {
+    const cur = selections[pid] || new Set();
+    cur.has(key) ? cur.delete(key) : cur.add(key);
+    selections[pid] = cur;
+  }
+  render("answer");
+}
+
+async function submitChoice(pid) {
+  const sel = selections[pid];
+  if (!sel || !sel.size) { toast("请先点选选项", "err"); return; }
+  const result = Array.from(sel).sort();
+  try {
+    await api("/api/quiz/answer", { method: "POST", body: { problem_id: pid, result } });
+    toast("已提交：" + result.join(""), "ok");
+  } catch (e) { return; }
+  await refreshStatus();
+}
+
+async function submitFill(pid) {
+  const el = document.getElementById("fill_" + pid);
+  const text = el ? el.value : "";
+  const result = text.split("\n").map(s => s.trim()).filter(Boolean);
+  if (!result.length) { toast("请填写答案（每空一行）", "err"); return; }
+  try {
+    await api("/api/quiz/answer", { method: "POST", body: { problem_id: pid, result } });
+    toast("已提交填空", "ok");
+  } catch (e) { return; }
+  delete fillDrafts[pid];
+  await refreshStatus();
+}
+
+async function submitSubjective(pid) {
+  const el = document.getElementById("subj_" + pid);
+  const text = el ? el.value : "";
+  if (!text.trim()) { toast("请填写作答正文", "err"); return; }
+  try {
+    await api("/api/quiz/answer", { method: "POST", body: { problem_id: pid, result: { content: text, pics: [], videos: [] } } });
+    toast("已提交主观作答", "ok");
+  } catch (e) { return; }
+  delete fillDrafts[pid];
+  await refreshStatus();
+}
+
+async function aiAnswerOne(pid, btn) {
+  btn.disabled = true; btn.innerHTML = '<span class="spin dark"></span> 解答中…';
+  try {
+    const data = await api("/api/quiz/ai-answer", { method: "POST", body: { problem_id: pid } });
+    const ans = (data.answers || {})[pid];
+    toast(ans && ans.ok ? "AI 已给出建议" : "AI 解答失败：" + (ans && ans.error), ans && ans.ok ? "ok" : "err");
+  } catch (e) {}
+  await refreshStatus(); await pollEvents();
+}
+
+async function aiAnswerAll(btn) {
+  btn.disabled = true; btn.innerHTML = '<span class="spin dark"></span> 解答中…';
+  try {
+    const data = await api("/api/quiz/ai-answer", { method: "POST", body: {} });
+    toast(`AI 解答完成：${data.count || 0} 题`, "ok");
+  } catch (e) {}
+  await refreshStatus(); await pollEvents();
+  btn.disabled = false; btn.textContent = "AI 解答全部新题";
+}
+
+async function submitAi(pid, btn) {
+  btn.disabled = true; btn.innerHTML = '<span class="spin dark"></span> 提交中…';
+  try {
+    await api("/api/quiz/ai-submit", { method: "POST", body: { problem_id: pid } });
+    toast("已提交 AI 答案", "ok");
+  } catch (e) {}
+  await refreshStatus();
+}
+
+async function submitAllAi(btn) {
+  if (!confirm("将提交全部「已有 AI 建议且尚未提交」的题目，确定？")) return;
+  btn.disabled = true; btn.innerHTML = '<span class="spin dark"></span> 提交中…';
+  try {
+    const data = await api("/api/quiz/submit-all-ai", { method: "POST", body: {} });
+    toast(`已提交 ${data.submitted || 0} 题`, "ok");
+  } catch (e) {}
+  await refreshStatus(); await pollEvents();
+}
+
+async function refreshProblems(btn) {
+  btn.disabled = true; btn.innerHTML = '<span class="spin dark"></span> 刷新中…';
+  try { await api("/api/quiz/refresh"); } catch (e) { }
+  await refreshStatus();
+  btn.disabled = false; btn.textContent = "刷新题目";
+}
+
+let EX = { pending: null, quiz: null, ai: {}, sel: {}, text: {} };
+
+const EX_KIND_LABEL = {
+  SingleChoice: ["单选题", "blue"], MultipleChoice: ["多选题", "blue"],
+  MultipleChoiceMA: ["多选题", "blue"], Judgement: ["判断题", "blue"],
+  Polling: ["投票题", "warn"], FillBlank: ["填空题", "warn"],
+  ShortAnswer: ["主观题", "green"],
+};
+
+const EX_MULTI_TYPES = new Set(["MultipleChoice", "MultipleChoiceMA", "Polling"]);
+
+function renderExam() {
+  const v = $("#view-exam");
+  if (!v) return;
+  if (!S || S.session.state !== "ok") {
+    v.innerHTML = `
+      <div class="card"><div class="empty">
+        <div class="big">🔒</div>考试与测验功能需要先登录。
+        <div style="margin-top:14px"><button class="btn" onclick="switchView('login')">去登录</button></div>
+      </div></div>`;
+    return;
+  }
+  if (!EX.quiz) renderExamList(v);
+  else renderExamDetail(v);
+}
+
+async function examRefresh(btn) {
+  if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spin dark"></span> 拉取中…'; }
+  try {
+    EX.pending = await api("/api/exam/pending");
+    EX.quiz = null;
+  } catch (e) { }
+  if (activeView === "exam") renderExam();
+  if (btn) { btn.disabled = false; btn.textContent = "刷新待办"; }
+}
+
+async function examOpen(quizId) {
+  try {
+    const data = await api("/api/exam/quiz?quiz_id=" + encodeURIComponent(quizId));
+    EX.quiz = data.quiz;
+    EX.ai = data.ai || {};
+    EX.sel = {};
+    EX.text = {};
+  } catch (e) { return; }
+  renderExam();
+}
+
+function examBack() {
+  EX.quiz = null;
+  renderExam();
+}
+
+function examSelect(pid, label, multi) {
+  if (!multi) {
+    EX.sel[pid] = new Set([label]);
+  } else {
+    const cur = EX.sel[pid] || new Set();
+    if (cur.has(label)) cur.delete(label); else cur.add(label);
+    EX.sel[pid] = cur;
+  }
+  renderExam();
+}
+
+function examText(pid, value) {
+  EX.text[pid] = value;
+}
+
+function examGatherAnswers() {
+  const answers = {};
+  const problems = (EX.quiz && EX.quiz.problems) || [];
+  problems.forEach(p => {
+    const pid = String(p.problem_id);
+    const sel = EX.sel[pid];
+    if (sel && sel.size) { answers[pid] = Array.from(sel).sort().join(""); return; }
+    const text = EX.text[pid];
+    if (text != null && String(text).trim()) { answers[pid] = String(text); return; }
+    const ai = EX.ai[pid];
+    if (ai && ai.ok && ai.answer) answers[pid] = ai.answer;
+  });
+  return answers;
+}
+
+async function examAiAll(btn) {
+  if (!EX.quiz) return;
+  btn.disabled = true; btn.innerHTML = '<span class="spin dark"></span> 解答中…';
+  try {
+    const data = await api("/api/exam/ai", { method: "POST", body: { quiz_id: EX.quiz.quiz_id } });
+    Object.assign(EX.ai, data.answers || {});
+    toast("AI 解答完成：" + (data.count || 0) + " 题", "ok");
+  } catch (e) { }
+  btn.disabled = false; btn.textContent = "AI 解答未答题";
+  renderExam();
+}
+
+async function examCache(btn) {
+  if (!EX.quiz) return;
+  const answers = examGatherAnswers();
+  if (!Object.keys(answers).length) { toast("还没有可暂存的答案（先点选选项或让 AI 解答）", "err"); return; }
+  btn.disabled = true; btn.innerHTML = '<span class="spin dark"></span> 暂存中…';
+  try {
+    const data = await api("/api/exam/cache", { method: "POST", body: { quiz_id: EX.quiz.quiz_id, answers } });
+    toast("已暂存 " + (data.cached || Object.keys(answers).length) + " 题答案（可继续修改）", "ok");
+    await examOpen(EX.quiz.quiz_id);
+  } catch (e) { }
+  btn.disabled = false; btn.textContent = "暂存全部答案";
+}
+
+async function examSubmit(btn) {
+  if (!EX.quiz) return;
+  const answers = examGatherAnswers();
+  if (!Object.keys(answers).length) { toast("还没有可提交的答案", "err"); return; }
+  if (!confirm("确定交卷？整卷提交只包含客观题（单选/多选/判断），交卷后不可撤销。填空/主观题会先自动暂存。")) return;
+  btn.disabled = true; btn.innerHTML = '<span class="spin dark"></span> 交卷中…';
+  try {
+    await api("/api/exam/cache", { method: "POST", body: { quiz_id: EX.quiz.quiz_id, answers } });
+    const data = await api("/api/exam/submit", { method: "POST", body: { quiz_id: EX.quiz.quiz_id, answers } });
+    toast("已交卷（客观题 " + (data.submitted_objective || 0) + " 题）", "ok");
+    await examOpen(EX.quiz.quiz_id);
+  } catch (e) { }
+  btn.disabled = false; btn.textContent = "交卷（客观题）";
+}
+
+function examItemCard(item) {
+  const status = item.done
+    ? `<span class="badge green">已完成${item.score != null ? " · " + item.score + " 分" : ""}</span>`
+    : item.overdue
+      ? `<span class="badge bad">已过截止</span>`
+      : `<span class="badge warn">待完成</span>`;
+  return `
+    <div class="lesson-card">
+      <div class="row" style="align-items:flex-start">
+        <div style="flex:1;min-width:220px">
+          <b>${esc(item.title)}</b>
+          <div class="muted">${esc(item.classroom_name || "")} · ${item.problem_count || 0} 题 · 总分 ${item.total_score || 0}${item.limit ? " · 限时 " + Math.round(item.limit / 60) + " 分钟" : ""}</div>
+        </div>
+        <div class="badges">${status}<span class="badge">截止 ${esc(item.deadline_text)}</span></div>
+        <button class="btn small" onclick="examOpen('${esc(String(item.quiz_id))}')">${item.done || item.overdue ? "查看" : "打开"}</button>
+      </div>
+    </div>`;
+}
+
+function renderExamList(v) {
+  if (!EX.pending) {
+    v.innerHTML = `
+      <div class="card"><div class="empty">
+        <div class="big">📝</div>点下方按钮，拉取你各课程的测验 / 作业 / 考试待办（按截止时间排序）。
+        <div style="margin-top:14px"><button class="btn" onclick="examRefresh(this)">拉取待办</button></div>
+      </div></div>`;
+    return;
+  }
+  const s = EX.pending.summary || {};
+  const items = EX.pending.items || [];
+  const upcoming = EX.pending.upcoming || [];
+  const badges = [
+    s.todo ? `<span class="badge warn">待做 ${s.todo}</span>` : "",
+    s.urgent ? `<span class="badge bad">3 天内截止 ${s.urgent}</span>` : "",
+    s.done ? `<span class="badge green">已完成 ${s.done}</span>` : "",
+    s.overdue ? `<span class="badge">已过截止 ${s.overdue}</span>` : "",
+  ].join("");
+  const upcomingHtml = upcoming.length
+    ? `<div class="sep"></div><h3>即将开始 / 进行中的考试</h3>` + upcoming.map(u => `
+        <div class="lesson-card">
+          <div class="row">
+            <div style="flex:1"><b>${esc(u.title)}</b>
+              <div class="muted">${esc(u.classroom_name || "")} · 截止 ${esc(u.deadline_text)}</div>
+            </div>
+            <span class="badge ${u.overdue ? "bad" : "blue"}">${u.overdue ? "已过截止" : esc(u.kind || "考试")}</span>
+            <button class="btn small" onclick="examOpen('${esc(String(u.exam_id))}')">打开</button>
+          </div>
+        </div>`).join("")
+    : "";
+  v.innerHTML = `
+    <div class="cards"><div class="card">
+      <div class="row">
+        <h3 style="margin:0">考试与测验</h3>
+        <div class="badges">${badges}</div>
+        <span style="flex:1"></span>
+        <button class="btn ghost small" onclick="examRefresh(this)">刷新待办</button>
+      </div>
+      <div class="muted">来自各课程的章节测验 / 作业 / 考试；点击打开即可读题、AI 解答、暂存与交卷。</div>
+      ${items.length ? items.map(examItemCard).join("") : `<div class="empty">没有找到任何测验记录（或课表为空）。</div>`}
+      ${upcomingHtml}
+    </div></div>`;
+}
+
+function renderExamDetail(v) {
+  const q = EX.quiz;
+  const meta = [`<span class="badge blue">${q.problem_count || 0} 题</span>`, `<span class="badge">总分 ${q.total_score || 0}</span>`];
+  if (q.answered_count) meta.push(`<span class="badge green">已答 ${q.answered_count}</span>`);
+  if (q.time_limit > 0) meta.push(`<span class="badge warn">限时 ${Math.round(q.time_limit / 60)} 分钟</span>`);
+  if (q.deadline_passed) meta.push(`<span class="badge bad">已过截止时间</span>`);
+  if (q.browse_only) meta.push(`<span class="badge">只读模式</span>`);
+  v.innerHTML = `
+    <div class="cards">
+      <div class="card">
+        <div class="row">
+          <button class="btn ghost small" onclick="examBack()">← 返回列表</button>
+          <h3 style="margin:0">${esc(q.title)}</h3>
+          <div class="badges">${meta.join("")}</div>
+          <span style="flex:1"></span>
+          <button class="btn small" onclick="examAiAll(this)">AI 解答未答题</button>
+          <button class="btn ghost small" onclick="examCache(this)">暂存全部答案</button>
+          <button class="btn green small" onclick="examSubmit(this)">交卷（客观题）</button>
+        </div>
+        <div class="banner warn" style="margin-top:12px">
+          作答须知：暂存 / 交卷都会触发「开始作答」，限时测验会从此开始计时；
+          整卷提交只提交客观题（单选/多选/判断），交卷后不可撤销；
+          填空 / 主观题答案只做暂存。请先核对 AI 建议再交卷。
+        </div>
+      </div>
+      ${(q.problems || []).map(renderExamProblem).join("")}
+    </div>`;
+}
+
+function renderExamProblem(p, idx) {
+  const pid = String(p.problem_id);
+  const pair = EX_KIND_LABEL[p.type] || ["题目", ""];
+  const multi = EX_MULTI_TYPES.has(p.type);
+  const objective = p.is_objective;
+  const sel = EX.sel[pid] || new Set();
+  const ai = EX.ai[pid] || null;
+  const quizId = String((EX.quiz || {}).quiz_id || "");
+
+  const opts = (p.options || []).map(label => `
+    <div class="opt ${sel.has(label) ? "sel" : ""}" ${objective ? `onclick="examSelect('${esc(pid)}','${esc(label)}',${multi})"` : ""}>
+      <span class="key">${esc(label)}</span>
+    </div>`).join("");
+
+  let manual = "";
+  if (!objective) {
+    const draft = EX.text[pid] != null ? EX.text[pid]
+      : ai && ai.ok && (ai.texts || []).length ? (ai.texts || []).join("\n")
+      : p.cached_result || "";
+    manual = `
+      <label class="field" style="margin-top:10px"><span>${p.type === "FillBlank" ? "填空作答（多个空用换行分隔）" : "作答正文"}</span>
+        <textarea rows="3" oninput="examText('${esc(pid)}', this.value)">${esc(draft)}</textarea>
+      </label>`;
+  }
+
+  let aiBlock = "";
+  if (ai) {
+    if (ai.ok) {
+      const preview = (ai.labels || []).length ? (ai.labels || []).join("、") : (ai.texts || []).join(" ｜ ").slice(0, 140);
+      aiBlock = `
+        <div class="ai-box">
+          <b>AI 建议：</b><span style="color:var(--primary);font-weight:600">${esc(preview)}</span>
+          ${ai.note ? `<div class="muted">说明：${esc(ai.note)}</div>` : ""}
+          <div class="conf"><i style="width:${Math.round((ai.confidence || 0) * 100)}%"></i></div>
+          <div class="muted">置信度 ${Math.round((ai.confidence || 0) * 100)}% · 模型 ${esc(ai.model || "")}</div>
+        </div>`;
+    } else {
+      aiBlock = `<div class="ai-box err">AI 解答失败：${esc(ai.error || "未知错误")}</div>`;
+    }
+  }
+
+  const state = p.cached_result
+    ? `<span class="badge green">已暂存：${esc(String(p.cached_result).slice(0, 24))}</span>`
+    : p.finished
+      ? `<span class="badge green">已完成</span>`
+      : "";
+  const picked = sel.size ? `<span class="badge blue">已选 ${Array.from(sel).sort().join("")}</span>` : "";
+
+  return `
+    <div class="problem-card">
+      <div class="row" style="align-items:flex-start">
+        <div style="flex:1">
+          <span class="badge ${pair[1]}">${esc(pair[0])}</span>
+          <span class="badge">第 ${idx + 1} 题</span>
+          <span class="badge">${p.score || 0} 分</span>
+          ${objective ? "" : `<span class="badge warn">此题只暂存不交卷</span>`}
+          ${state}${picked}
+        </div>
+      </div>
+      <img class="stem-img" src="/api/exam/problem-image?quiz_id=${encodeURIComponent(quizId)}&problem_id=${encodeURIComponent(pid)}&width=760"
+           onerror="this.style.display='none'" alt="题目图片">
+      ${opts ? `<div style="margin-top:8px">${opts}</div>` : ""}
+      ${manual}
+      ${aiBlock}
+    </div>`;
+}
+
+const KIND_STYLE = {
+  session: ["账号", "blue"], watch: ["监控", ""], checkin: ["签到", "green"],
+  problem: ["题目", "warn"], ai: ["AI", "blue"], submit: ["提交", "green"],
+  exam: ["考试", "warn"], error: ["异常", "bad"],
+};
+function renderLog() {
+  const v = $("#view-log");
+  const items = (LOG.length ? LOG : []).slice(0, 300);
+  v.innerHTML = `
+    <div class="card">
+      <h3>运行日志<span class="sub">最近 ${items.length} 条 · 每 3 秒自动刷新</span></h3>
+      ${items.length ? items.map(e => {
+        const [label, color] = KIND_STYLE[e.kind] || [e.kind, ""];
+        return `<div class="log-line">
+          <time>${fmtTime(e.at)}</time>
+          <span class="badge ${color}">${esc(label)}</span>
+          <span style="flex:1">${esc(e.message)}</span>
+        </div>`;
+      }).join("") : `<div class="empty">暂无日志</div>`}
+    </div>`;
+}
+
+let settingsLoaded = null;
+
+async function renderSettings() {
+  let cfg;
+  try { cfg = (await api("/api/config", { silent: true })).config; }
+  catch (e) { return; }
+  settingsLoaded = cfg;
+  const w = cfg.watch, ai = cfg.ai;
+  const v = $("#view-settings");
+
+  const presetBtns = [
+    ["zhipu", "智谱 GLM-4V"], ["openai", "OpenAI"], ["dashscope", "阿里通义"], ["gemini", "Gemini"],
+  ].map(([key, name]) => `<button class="btn ghost small" onclick="applyPreset('${key}')">${name}</button>`).join(" ");
+
+  v.innerHTML = `
+    <div class="cards">
+      <div class="card">
+        <h3>基本</h3>
+        <label class="field"><span>雨课堂区域（切换后需重新登录，各区会话不通用）</span>
+          <select id="cfg_region">
+            ${Object.entries(cfg.regions || {}).map(([k, name]) =>
+              `<option value="${esc(k)}" ${k === cfg.region ? "selected" : ""}>${esc(name)}</option>`).join("")}
+          </select>
+        </label>
+      </div>
+
+      <div class="card">
+        <h3>自动监控与签到</h3>
+        <div class="inline-fields">
+          <label class="check"><input type="checkbox" id="cfg_watch_enabled" ${w.enabled ? "checked" : ""}> <span>启用自动轮询监控</span></label>
+          <label class="check"><input type="checkbox" id="cfg_auto_checkin" ${w.auto_checkin ? "checked" : ""}> <span>发现课堂自动签到</span></label>
+          <label class="check"><input type="checkbox" id="cfg_auto_answer" ${w.auto_answer ? "checked" : ""}> <span>自动 AI 答题</span></label>
+          <label class="check"><input type="checkbox" id="cfg_auto_submit" ${w.auto_submit ? "checked" : ""}> <span>AI 答完自动提交</span></label>
+          <label class="check"><input type="checkbox" id="cfg_require_pushed" ${w.require_pushed ? "checked" : ""}> <span>只答老师已发布的题</span></label>
+        </div>
+        <div class="inline-fields" style="margin-top:6px">
+          <label class="field"><span>轮询间隔（秒，5–600）</span><input type="number" id="cfg_interval" min="5" max="600" step="1" value="${w.interval}"></label>
+          <label class="field"><span>题目刷新间隔（秒，3–120）</span><input type="number" id="cfg_answer_poll_interval" min="3" max="120" value="${w.answer_poll_interval}"></label>
+          <label class="field"><span>自动提交置信度门槛（0–1）</span><input type="number" id="cfg_confidence_threshold" min="0" max="1" step="0.05" value="${w.confidence_threshold}"></label>
+          <label class="field"><span>自动答题延迟（秒，0=立即）</span><input type="number" id="cfg_answer_delay" min="0" max="300" value="${w.answer_delay}"></label>
+          <label class="field"><span>签到失败重试冷却（分钟）</span><input type="number" id="cfg_retry_cooldown_minutes" min="1" max="120" value="${w.retry_cooldown_minutes}"></label>
+        </div>
+        <div class="hint-box">
+          说明：自动提交建议谨慎开启——只有 AI 置信度 ≥ 门槛才会提交，其余挂在「答题」页等你确认。
+          动态码课堂签到失败会按冷却时间退避，不会反复轰炸。
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>AI 答题模型<span class="sub">需要你自己填写，Key 只存本机</span></h3>
+        <div class="inline-fields">
+          <label class="check"><input type="checkbox" id="cfg_ai_enabled" ${ai.enabled ? "checked" : ""}> <span>启用 AI 答题</span></label>
+        </div>
+        <div class="inline-fields">
+          <label class="field" style="grid-column: 1 / -1"><span>通讯协议</span>
+            <select id="cfg_protocol">
+              <option value="openai" ${ai.protocol === "openai" ? "selected" : ""}>OpenAI 兼容（/chat/completions）</option>
+              <option value="anthropic" ${ai.protocol === "anthropic" ? "selected" : ""}>Anthropic Messages（/v1/messages）</option>
+              <option value="gemini" ${ai.protocol === "gemini" ? "selected" : ""}>Google Gemini（generateContent）</option>
+            </select>
+          </label>
+          <label class="field"><span>模型名（含图片题需视觉模型）</span>
+            <input type="text" id="cfg_model" value="${esc(ai.model)}" placeholder="例：glm-4v-flash / gpt-4o-mini"></label>
+          <label class="field" style="grid-column: 1 / -1"><span>基地址 Base URL</span>
+            <input type="url" id="cfg_base_url" value="${esc(ai.base_url)}" placeholder="例：https://open.bigmodel.cn/api/paas/v4"></label>
+          <label class="field" style="grid-column: 1 / -1"><span>API Key${ai.api_key_set ? "（已保存 " + esc(ai.api_key_masked) + "，留空保持不变）" : "（未设置）"}</span>
+            <input type="password" id="cfg_api_key" placeholder="${ai.api_key_set ? "留空表示保持已保存的 Key" : "粘贴你的 API Key"}"></label>
+          <label class="field"><span>max_tokens</span><input type="number" id="cfg_max_tokens" min="64" max="8192" value="${ai.max_tokens}"></label>
+          <label class="field"><span>temperature</span><input type="number" id="cfg_temperature" min="0" max="2" step="0.1" value="${ai.temperature}"></label>
+          <label class="field"><span>超时（秒）</span><input type="number" id="cfg_timeout" min="10" max="300" value="${ai.timeout}"></label>
+        </div>
+        <div class="row" style="margin-top:4px">
+          ${presetBtns}
+          <button class="btn ghost small" onclick="testAi(this)">测试连接</button>
+        </div>
+        <div class="hint-box">
+          常用基地址：智谱 <kbd>https://open.bigmodel.cn/api/paas/v4</kbd> ·
+          OpenAI <kbd>https://api.openai.com/v1</kbd> ·
+          通义 <kbd>https://dashscope.aliyuncs.com/compatible-mode/v1</kbd>。
+          题干常以图片形式下发，建议选视觉模型（如 glm-4v-flash、gpt-4o、qwen-vl 系列）。
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:4px">
+        <button class="btn" onclick="saveSettings(this)">保存全部设置</button>
+        <span class="muted">保存后立即生效；监控/答题开关也可以在「课堂」页快捷切换。</span>
+      </div>
+    </div>`;
+}
+
+function applyPreset(key) {
+  const presets = {
+    zhipu: ["openai", "https://open.bigmodel.cn/api/paas/v4", "glm-4v-flash"],
+    openai: ["openai", "https://api.openai.com/v1", "gpt-4o-mini"],
+    dashscope: ["openai", "https://dashscope.aliyuncs.com/compatible-mode/v1", "qwen-vl-max"],
+    gemini: ["gemini", "https://generativelanguage.googleapis.com", "gemini-2.0-flash"],
+  };
+  const [protocol, base, model] = presets[key];
+  $("#cfg_protocol").value = protocol;
+  $("#cfg_base_url").value = base;
+  $("#cfg_model").value = model;
+  toast("已填入预设，记得填 API Key 后保存", "");
+}
+
+async function saveSettings(btn) {
+  const g = (id) => ($(id) ? $(id).value.trim() : "");
+  const num = (id, dflt) => { const v = parseFloat(g(id)); return isNaN(v) ? dflt : v; };
+  const chk = (id) => !!($(id) && $(id).checked);
+  const body = {
+    region: g("cfg_region") || undefined,
+    watch: {
+      enabled: chk("cfg_watch_enabled"),
+      auto_checkin: chk("cfg_auto_checkin"),
+      auto_answer: chk("cfg_auto_answer"),
+      auto_submit: chk("cfg_auto_submit"),
+      require_pushed: chk("cfg_require_pushed"),
+      interval: num("cfg_interval", 15),
+      answer_poll_interval: num("cfg_answer_poll_interval", 8),
+      confidence_threshold: num("cfg_confidence_threshold", 0.6),
+      answer_delay: num("cfg_answer_delay", 3),
+      retry_cooldown_minutes: num("cfg_retry_cooldown_minutes", 10),
+    },
+    ai: {
+      enabled: chk("cfg_ai_enabled"),
+      protocol: g("cfg_protocol") || "openai",
+      base_url: g("cfg_base_url"),
+      model: g("cfg_model"),
+      api_key: g("cfg_api_key") || undefined,
+      max_tokens: num("cfg_max_tokens", 1024),
+      temperature: num("cfg_temperature", 0),
+      timeout: num("cfg_timeout", 90),
+    },
+  };
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span> 保存中…';
+  try {
+    const data = await api("/api/config", { method: "POST", body });
+    const newRegion = data.config && data.config.region;
+    toast("设置已保存" + (newRegion && S && newRegion !== S.region ? "；区域已切换，请重新登录" : ""), "ok");
+  } catch (e) {}
+  btn.disabled = false; btn.textContent = "保存全部设置";
+  await refreshStatus(); await pollEvents();
+  if (settingsLoaded) renderSettings();
+}
+
+async function testAi(btn) {
+  const key = $("#cfg_api_key") ? $("#cfg_api_key").value.trim() : "";
+  const body = {
+    protocol: $("#cfg_protocol") ? $("#cfg_protocol").value : "openai",
+    base_url: $("#cfg_base_url") ? $("#cfg_base_url").value.trim() : "",
+    model: $("#cfg_model") ? $("#cfg_model").value.trim() : "",
+  };
+  if (key) body.api_key = key;
+  btn.disabled = true; btn.innerHTML = '<span class="spin dark"></span> 测试中…';
+  try {
+    const data = await api("/api/ai/test", { method: "POST", body });
+    if (data.ok) toast("连接成功：" + (data.model || ""), "ok");
+    else toast("连接失败：" + (data.error || "未知错误"), "err");
+  } catch (e) {}
+  btn.disabled = false; btn.textContent = "测试连接";
+}
+
+function render(view) {
+  if (!S) return;
+  if (view === "login") renderLogin();
+  else if (view === "klass") renderKlass();
+  else if (view === "answer") {
+    const ae = document.activeElement;
+    const typing = ae && (ae.tagName === "TEXTAREA" || ae.tagName === "INPUT") && $("#view-answer").contains(ae);
+    if (!typing) { captureDrafts(); renderAnswer(); }
+  }
+  else if (view === "log") renderLog();
+}
+
+function captureDrafts() {
+  if (!S || !S.lesson) return;
+  (S.lesson.problems || []).forEach(p => {
+    const fill = document.getElementById("fill_" + p.problem_id);
+    if (fill) fillDrafts[p.problem_id] = fill.value;
+    const subj = document.getElementById("subj_" + p.problem_id);
+    if (subj) fillDrafts[p.problem_id] = subj.value;
+  });
+}
+
+(async function boot() {
+  await refreshStatus();
+  await pollEvents();
+  if (S && S.session && S.session.state === "ok") switchView("klass");
+  else switchView("login");
+})();
+</script>
+</body>
+</html>
