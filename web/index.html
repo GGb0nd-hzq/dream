@@ -1221,9 +1221,9 @@ function applyPreset(key) {
 }
 
 async function saveSettings(btn) {
-  const g = (id) => ($(id) ? $(id).value.trim() : "");
+  const g = (id) => ($("#" + id) ? $("#" + id).value.trim() : "");
   const num = (id, dflt) => { const v = parseFloat(g(id)); return isNaN(v) ? dflt : v; };
-  const chk = (id) => !!($(id) && $(id).checked);
+  const chk = (id) => !!($("#" + id) && $("#" + id).checked);
   const body = {
     region: g("cfg_region") || undefined,
     watch: {
@@ -1249,15 +1249,15 @@ async function saveSettings(btn) {
       timeout: num("cfg_timeout", 90),
     },
   };
-  btn.disabled = true; btn.innerHTML = '<span class="spin"></span> 保存中…';
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span> 保存中…'; let saved = false;
   try {
     const data = await api("/api/config", { method: "POST", body });
     const newRegion = data.config && data.config.region;
-    toast("设置已保存" + (newRegion && S && newRegion !== S.region ? "；区域已切换，请重新登录" : ""), "ok");
+    toast("设置已保存" + (newRegion && S && newRegion !== S.region ? "；区域已切换，请重新登录" : ""), "ok"); saved = true;
   } catch (e) {}
   btn.disabled = false; btn.textContent = "保存全部设置";
   await refreshStatus(); await pollEvents();
-  if (settingsLoaded) renderSettings();
+  if (saved && settingsLoaded) await renderSettings();
 }
 
 async function testAi(btn) {
